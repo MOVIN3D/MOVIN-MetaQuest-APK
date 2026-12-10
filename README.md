@@ -46,9 +46,13 @@ The PC you install from doesn't have to be the one that runs Studio.
 winget install --id=Google.PlatformTools -e
 ```
 
+When it finishes, open a new PowerShell window so that the `adb` command is found.
+
 Without winget, download [Platform Tools](https://developer.android.com/tools/releases/platform-tools), unzip it to `C:\platform-tools`, and add that folder to PATH.
 
-**Linux (Ubuntu / Debian)** (run in a terminal)
+**Linux** (run in a terminal)
+
+Ubuntu / Debian:
 
 ```bash
 sudo apt install adb android-sdk-platform-tools-common
@@ -71,16 +75,15 @@ Arch:
 sudo pacman -S android-tools
 ```
 
-Then set up USB access. This is the same on every distribution.
+</details>
+
+Then allow USB access to the Quest. Run this on every distribution, Ubuntu included.
 
 ```bash
-echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="2833", MODE="0666", GROUP="plugdev"' \
-  | sudo tee /etc/udev/rules.d/51-android.rules
+echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="2833", MODE="0666", TAG+="uaccess"' \
+  | sudo tee /etc/udev/rules.d/51-meta-quest.rules
 sudo udevadm control --reload-rules && sudo udevadm trigger
-sudo usermod -aG plugdev $USER      # log out and back in
 ```
-
-</details>
 
 ### 4) Connect the Quest to the PC
 
@@ -104,13 +107,14 @@ adb install -r MOVINQuestCompanion.apk
 
 ## 2. Use
 
-1. **PC (MOVIN Studio)**: in the `Capture` tab, turn on `Hand Tracking` and set `MOVIN / Third-Party Glove` to `Quest`. In Studio versions with controller support, Studio uses the controllers while you hold them and switches back to hand tracking when you put them down.
+1. **PC (MOVIN Studio)**: in the `Capture` tab, under `Tracking Options`, turn on `Hand Tracking` and set `Source` to `Quest`. From Studio 3.3.0, Studio uses the controllers while you hold them and switches back to hand tracking when you put them down.
+   - In Studio 3.2.0 and earlier, select `Quest` under `Movin / Third-Party Glove` instead of `Source`.
 2. **Same Wi-Fi**: connect the Quest and the PC to the same Wi-Fi.
 3. **Launch the app**: on the Quest, `App Library` → dropdown in the top right → `Unknown Sources` → `MOVINQuestCompanion`. On first launch, allow the hand tracking permission.
 4. **Connect**: the app finds MOVIN Studio on the same Wi-Fi and connects automatically.
    - If it finds the PC you used last, it connects right away.
    - If it finds only one PC, it connects after about 2 seconds.
-   - If it finds several PCs, select yours in the list.
+   - If it finds several PCs, select yours in the list. The list shows up to 3 PCs; if yours isn't there, type its IP.
    - If the list stays empty, type the PC's IP on the numpad and select `Connect`.
    - To select a button, point the ray at it and press the **trigger** (controller) or **pinch** your thumb and index finger together (bare hand).
 5. **Connected**: when `● Connected` appears, the panel hides and only a one-line status stays at the bottom of your view. The app always runs in passthrough, so you can see your surroundings during motion capture (grayscale on Quest 2).
@@ -135,7 +139,7 @@ For instructions on using MOVIN Studio, see the GitBook guide: **MOVIN Studio Us
 | `adb devices` lists nothing | Make sure the cable carries data; try another USB port |
 | `unauthorized` | Reconnect the cable and allow USB debugging on the Quest again |
 | (Windows) Yellow exclamation mark in Device Manager | Install the [Oculus ADB Driver](https://developers.meta.com/horizon/downloads/package/oculus-adb-drivers/) |
-| (Linux) `no permissions` | Run the Linux commands under [Install ADB on a PC](#3-install-adb-on-a-pc), then reconnect the cable |
+| (Linux) `no permissions` | Run the USB access commands under [Install ADB on a PC](#3-install-adb-on-a-pc), run `adb kill-server`, then reconnect the cable |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | `adb uninstall com.movin.questcompanion`, then install again |
 | `INSTALL_FAILED_INSUFFICIENT_STORAGE` | Free up storage on the Quest |
 
@@ -143,12 +147,12 @@ For instructions on using MOVIN Studio, see the GitBook guide: **MOVIN Studio Us
 
 If the app can't connect, the Quest shows a yellow message.
 
-| Message | Fix |
+| Message or symptom | Fix |
 |---|---|
-| `⚠ PC found, no data reply` | In Studio, check that `Hand Tracking` is on and `Quest` is selected; allow UDP 14044 through the PC firewall |
+| `⚠ PC found, no data reply` | In Studio, check that `Hand Tracking` is on and `Source` is set to `Quest`; allow UDP 14044 through the PC firewall |
 | `⚠ No reply from (IP)` | See below the table |
 | `⚠ Can't reach PC` | Public or guest Wi-Fi often blocks traffic between devices. Put both devices on a laptop or phone hotspot |
-| `⚠ Different network` | Connect the Quest and the PC to the same Wi-Fi |
+| `⚠ Different network` | Connect the Quest and the PC to the same Wi-Fi. If they already are, an IP from another location may be saved: check that Studio is in the `Capture` tab, then disconnect with the red button and select your PC in the list |
 | `⚠ Connection lost` | Check the PC isn't asleep and Studio is still in the `Capture` tab |
 | `⚠ Network unavailable` | Check the Quest's Wi-Fi connection |
 | `⚠ IPv6-only Wi-Fi` | Happens on some iPhone hotspots. Use a laptop hotspot or a router |
@@ -167,7 +171,7 @@ Ports to open in a firewall: UDP 14044 (data) and 14045 (discovery). If you clic
 | Symptom | Fix |
 |---|---|
 | No panel after connecting | Expected. Open it with the menu button or the left-hand gesture |
-| `⚠ Hand tracking permission required` | Turn on Quest `Settings → Movement Tracking → Hand Tracking`, then restart the app |
+| `⚠ Hand tracking permission required` | Turn on hand tracking in the Quest `Settings`, then restart the app |
 | Hands briefly freeze and jump about every 10 seconds | Happens while the Wi-Fi page in the Quest `Settings` is open. Close it |
 
 ---

@@ -46,9 +46,13 @@ Meta Quest의 핸드 트래킹과 컨트롤러 입력을 같은 Wi-Fi에 있는 
 winget install --id=Google.PlatformTools -e
 ```
 
+설치가 끝나면 PowerShell 창을 새로 열어야 `adb` 명령이 인식됩니다.
+
 winget이 없으면 [Platform Tools](https://developer.android.com/tools/releases/platform-tools)를 받아 `C:\platform-tools`에 압축을 풀고, 이 폴더를 PATH에 추가합니다.
 
-**Linux (Ubuntu / Debian)** (터미널에서 실행)
+**Linux** (터미널에서 실행)
+
+Ubuntu / Debian:
 
 ```bash
 sudo apt install adb android-sdk-platform-tools-common
@@ -71,16 +75,15 @@ Arch:
 sudo pacman -S android-tools
 ```
 
-그다음 USB 접근 권한을 설정합니다. 배포판과 관계없이 같습니다.
+</details>
+
+그다음 Quest에 USB로 접근할 수 있게 설정합니다. Ubuntu를 포함해 모든 배포판에서 실행합니다.
 
 ```bash
-echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="2833", MODE="0666", GROUP="plugdev"' \
-  | sudo tee /etc/udev/rules.d/51-android.rules
+echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="2833", MODE="0666", TAG+="uaccess"' \
+  | sudo tee /etc/udev/rules.d/51-meta-quest.rules
 sudo udevadm control --reload-rules && sudo udevadm trigger
-sudo usermod -aG plugdev $USER      # 로그아웃 후 다시 로그인
 ```
-
-</details>
 
 ### 4) Quest를 PC에 연결
 
@@ -104,13 +107,14 @@ adb install -r MOVINQuestCompanion.apk
 
 ## 2. 사용법
 
-1. **PC (MOVIN Studio)**: `Capture` 탭에서 `Hand Tracking`을 켜고, `MOVIN / Third-Party Glove`를 `Quest`로 선택합니다. 컨트롤러를 지원하는 Studio 버전에서는 컨트롤러를 들면 컨트롤러 입력을, 내려놓으면 핸드 트래킹을 자동으로 씁니다.
+1. **PC (MOVIN Studio)**: `Capture` 탭의 `Tracking Options`에서 `Hand Tracking`을 켜고, `Source`를 `Quest`로 선택합니다. Studio 3.3.0부터는 컨트롤러를 들면 컨트롤러 입력을, 내려놓으면 핸드 트래킹을 자동으로 씁니다.
+   - Studio 3.2.0 이하에서는 `Source` 대신 `Movin / Third-Party Glove`에서 `Quest`를 선택합니다.
 2. **같은 Wi-Fi**: Quest와 PC를 같은 Wi-Fi에 연결합니다.
 3. **앱 실행**: Quest의 `앱 라이브러리` → 오른쪽 위 드롭다운에서 `알 수 없는 출처` → `MOVINQuestCompanion`. 처음 실행할 때 핸드 트래킹 권한을 허용합니다.
 4. **연결**: 앱이 같은 Wi-Fi의 MOVIN Studio를 찾아 자동으로 연결합니다.
    - 마지막으로 연결했던 PC가 검색되면 바로 연결합니다.
    - PC가 1대만 검색되면 2초쯤 뒤에 연결합니다.
-   - PC가 여러 대 검색되면 목록에서 내 PC를 누릅니다.
+   - PC가 여러 대 검색되면 목록에서 내 PC를 누릅니다. 목록에는 최대 3대까지 보이며, 내 PC가 없으면 IP를 입력합니다.
    - 목록이 계속 비어 있으면 숫자패드로 PC의 IP를 입력하고 `Connect`를 누릅니다.
    - 버튼을 누를 때는 광선을 버튼에 맞춘 뒤, 컨트롤러는 **트리거**를 누르고 맨손은 엄지와 검지 끝을 맞댑니다(**핀치**).
 5. **연결 완료**: `● Connected`가 뜨면 패널이 사라지고 시야 아래쪽에 상태 한 줄만 남습니다. 앱은 항상 패스스루 화면으로 실행되므로 주변을 보면서 모션캡처를 할 수 있습니다 (Quest 2는 흑백).
@@ -135,7 +139,7 @@ adb install -r MOVINQuestCompanion.apk
 | `adb devices`에 아무것도 없음 | 데이터 전송용 케이블인지 확인, 다른 USB 포트 사용 |
 | `unauthorized` | 케이블을 다시 꽂고 Quest에서 USB 디버깅 다시 허용 |
 | (Windows) 장치 관리자에 노란 느낌표 | [Oculus ADB Driver](https://developers.meta.com/horizon/downloads/package/oculus-adb-drivers/) 설치 |
-| (Linux) `no permissions` | [PC에 ADB 설치](#3-pc에-adb-설치)의 Linux 명령 실행 후 케이블 다시 연결 |
+| (Linux) `no permissions` | [PC에 ADB 설치](#3-pc에-adb-설치)의 USB 접근 설정 명령 실행, `adb kill-server` 후 케이블 다시 연결 |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | `adb uninstall com.movin.questcompanion` 후 다시 설치 |
 | `INSTALL_FAILED_INSUFFICIENT_STORAGE` | Quest 저장 공간 정리 |
 
@@ -143,12 +147,12 @@ adb install -r MOVINQuestCompanion.apk
 
 연결이 안 되면 Quest 화면에 노란 문구가 표시됩니다.
 
-| 문구 | 해결 |
+| 문구 / 증상 | 해결 |
 |---|---|
-| `⚠ PC found, no data reply` | Studio에서 `Hand Tracking`을 켜고 `Quest`를 선택했는지 확인, PC 방화벽에서 UDP 14044 허용 |
+| `⚠ PC found, no data reply` | Studio에서 `Hand Tracking`을 켜고 `Source`를 `Quest`로 선택했는지 확인, PC 방화벽에서 UDP 14044 허용 |
 | `⚠ No reply from (IP)` | 표 아래 설명 참고 |
 | `⚠ Can't reach PC` | 공용·게스트 Wi-Fi는 기기 간 통신을 막는 경우가 많음. 노트북이나 휴대폰 핫스팟에 두 기기를 연결 |
-| `⚠ Different network` | Quest와 PC를 같은 Wi-Fi에 연결 |
+| `⚠ Different network` | Quest와 PC를 같은 Wi-Fi에 연결. 이미 같은 Wi-Fi라면 다른 곳에서 쓰던 IP가 저장돼 있을 수 있음. Studio가 `Capture` 탭에 있는지 확인한 뒤 빨간 버튼으로 끊고 목록에서 내 PC 선택 |
 | `⚠ Connection lost` | PC 절전 여부, Studio가 `Capture` 탭에 있는지 확인 |
 | `⚠ Network unavailable` | Quest의 Wi-Fi 연결 확인 |
 | `⚠ IPv6-only Wi-Fi` | 일부 iPhone 핫스팟에서 발생. 노트북 핫스팟이나 공유기 사용 |
@@ -167,7 +171,7 @@ adb install -r MOVINQuestCompanion.apk
 | 증상 | 해결 |
 |---|---|
 | PC에 연결된 뒤 패널이 안 보임 | 정상. 메뉴 버튼이나 왼손 제스처로 열기 |
-| `⚠ Hand tracking permission required` | Quest `설정 → 움직임 추적 → 핸드 트래킹`을 켜고 앱 재실행 |
+| `⚠ Hand tracking permission required` | Quest `설정`에서 핸드 트래킹을 켜고 앱 재실행 |
 | 약 10초마다 손이 잠깐 멈췄다가 튐 | Quest `설정`의 Wi-Fi 화면이 열려 있을 때 발생. 창 닫기 |
 
 ---
